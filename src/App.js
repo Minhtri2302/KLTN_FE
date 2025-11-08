@@ -1,45 +1,111 @@
-import { useState } from "react";
+import React, { useState } from 'react';
+import 'bootstrap/dist/css/bootstrap.min.css';
+import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
+import Header from './components/header';
+import Footer from './components/footer';
+
+import Home from './page/User/home';
+import CartPage from './page/User/cart';
+import ProductDetail from './components/productdetail';
+import Chat from './components/UserChat';
+import NewsList from './page/User/newsList';
+import NewsDetail from './page/User/newsDetail';
+import SearchResults from './page/User/search';
+import CheckoutPage from './page/User/checkout';
+import CheckoutSuccess from './page/User/checkoutSuccess';
+import ContactPage from './page/User/contact';
+import Login from './page/User/login';
+import Register from './page/User/singup';
+import Profile from './page/User/profile';
+import Admin from './page/Admin/Admin';
+import AdminOverview from './page/Admin/Overview';
+import ProductManagement from './page/Admin/ProductManagement';
+import CategoryManagement from './page/Admin/CategoryManagement';
+import BannerManagement from './page/Admin/BannerManagement';
+import OrderManagement from './page/Admin/OrderManagement';
+import AccountManagement from './page/Admin/AccountManagement';
+import ContactManagement from './page/Admin/ContactManagement';
+import ProfileManagement from './page/Admin/ProfileManagement';
+import ReviewManagement from './page/Admin/ReviewManagement';
+import NewsManagement from './page/Admin/NewsManagement';
+import './App.css';
+// import './CSS/product.css';
+// import './CSS/admin.css'
+import CategoryPage from './page/User/product';
+import ReturnPolicy from './page/User/returnPolicy';
+import AdminChat from './components/AdminChat';
 
 function App() {
-  const [task, setTask] = useState("");          // lưu nội dung đang nhập
-  const [todos, setTodos] = useState([]);        // danh sách công việc
+  const [authUser, setAuthUser] = useState(() => {
+    try {
+      const raw = sessionStorage.getItem('user');
+      const parsed = raw ? JSON.parse(raw) : null;
+      if (parsed && parsed.role === 'admin') return null;
+      return parsed;
+    } catch (err) { return null; }
+  });
 
-  // Thêm công việc
-  const addTask = () => {
-    if (task.trim() === "") return;  // không cho thêm rỗng
-    setTodos([...todos, task]);      // thêm vào danh sách
-    setTask("");                     // reset ô nhập
+  const handleAuth = (user) => {
+    if (user && user.role === 'admin') {
+      setAuthUser(null);
+    } else {
+      setAuthUser(user);
+    }
   };
+  const handleLogout = () => setAuthUser(null);
+  const token = sessionStorage.getItem('token');
 
-  // Xóa công việc
-  const deleteTask = (index) => {
-    const newTodos = todos.filter((_, i) => i !== index);
-    setTodos(newTodos);
+  const Inner = () => {
+    const location = useLocation();
+    const isAdminPath = location.pathname && location.pathname.startsWith('/admin');
+    const isChatPath = location.pathname && location.pathname.startsWith('/chat');
+    const isAuthPath = location.pathname === '/login' || location.pathname === '/register';
+    return (
+      <>
+        {!isAdminPath && !isAuthPath && <Header authUserProp={authUser} onLogout={handleLogout} />}
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/category/:categoryId" element={<CategoryPage />} />
+          <Route path="/product/:id" element={<ProductDetail />} />
+          <Route path="/news" element={<NewsList />} />
+          <Route path="/news/:id" element={<NewsDetail />} />
+          <Route path="/search" element={<SearchResults />} />
+          <Route path="/login" element={<Login onAuth={handleAuth} />} />
+          <Route path="/chat" element={<Chat />} />
+          <Route path="/register" element={<Register />} />
+          <Route path="/profile" element={<Profile />} />
+          <Route path="/contact" element={<ContactPage />} />
+          <Route path="/checkout" element={<CheckoutPage />} />
+          <Route path="/checkout/success" element={<CheckoutSuccess />} />
+          
+          <Route path="/cart" element={<CartPage />} />
+          <Route path="/admin/chat" element={<AdminChat fullScreen token={token} />} />
+          <Route path="/policy" element={<ReturnPolicy />} />
+          <Route path="/admin/*" element={<Admin onLogout={handleLogout} />}>
+            <Route index element={<AdminOverview token={token} />} />
+            <Route path="products" element={<ProductManagement token={token} />} />
+            <Route path="categories" element={<CategoryManagement token={token} />} />
+            <Route path="banners" element={<BannerManagement token={token} />} />
+            <Route path="news" element={<NewsManagement token={token} />} />
+            <Route path="orders" element={<OrderManagement token={token} />} />
+            <Route path="users" element={<AccountManagement token={token} />} />
+            <Route path="profiles" element={<ProfileManagement token={token} />} />
+            <Route path="contacts" element={<ContactManagement token={token} />} />
+            <Route path="reviews" element={<ReviewManagement token={token} />} />
+           
+          </Route>
+        </Routes>
+        {/* Show floating chat box on all non-admin pages except the dedicated /chat page and auth pages */}
+        {!isAdminPath && !isChatPath && !isAuthPath && <Chat />}
+        {!isAdminPath && !isAuthPath && <Footer />}
+      </>
+    );
   };
 
   return (
-    <div style={{ padding: 20, maxWidth: 400, margin: "auto" }}>
-      <h2>✅ Todo List</h2>
-
-      {/* Ô nhập */}
-      <input
-        type="text"
-        placeholder="Nhập công việc..."
-        value={task}
-        onChange={(e) => setTask(e.target.value)}
-      />
-      <button onClick={addTask}>Thêm</button>
-
-      {/* Danh sách công việc */}
-      <ul>
-        {todos.map((t, index) => (
-          <li key={index}>
-            {t}{" "}
-            <button onClick={() => deleteTask(index)}>❌ Xóa</button>
-          </li>
-        ))}
-      </ul>
-    </div>
+    <Router>
+      <Inner />
+    </Router>
   );
 }
 
